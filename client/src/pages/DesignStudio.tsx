@@ -7,7 +7,7 @@ import { NaturalLanguageInput } from "@/components/NaturalLanguageInput";
 import { ComponentLibrary } from "@/components/ComponentLibrary";
 import { ViewControls } from "@/components/ViewControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { AircraftParameters } from "@shared/schema";
+import type { AircraftParameters, AircraftDesign } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 export default function DesignStudio() {
@@ -48,12 +48,12 @@ export default function DesignStudio() {
     });
   };
 
-  const handleLoadDesign = (design: any) => {
+  const handleLoadDesign = (design: AircraftDesign) => {
     console.log("Loading design:", design);
     
     try {
       // Extract parameters from saved design
-      const savedParams = design.parameters || {};
+      const savedParams = design.parameters as any || {};
       
       // Update component type
       if (design.componentType) {

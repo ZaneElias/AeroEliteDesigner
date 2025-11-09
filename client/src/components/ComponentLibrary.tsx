@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plane, CircleDot, Zap, Navigation, Save, Loader2 } from "lucide-react";
+import type { AircraftDesign } from "@shared/schema";
 
 const components = {
   wings: {
@@ -50,11 +51,11 @@ const components = {
 };
 
 interface ComponentLibraryProps {
-  onLoadDesign?: (design: any) => void;
+  onLoadDesign?: (design: AircraftDesign) => void;
 }
 
 export function ComponentLibrary({ onLoadDesign }: ComponentLibraryProps) {
-  const { data: savedDesigns, isLoading } = useQuery({
+  const { data: savedDesigns, isLoading } = useQuery<AircraftDesign[]>({
     queryKey: ["/api/designs"],
   });
 
@@ -95,7 +96,7 @@ export function ComponentLibrary({ onLoadDesign }: ComponentLibraryProps) {
                   No saved designs yet
                 </div>
               ) : (
-                Array.isArray(savedDesigns) && savedDesigns.map((design: any) => (
+                savedDesigns?.map((design) => (
                   <Button
                     key={design.id}
                     variant="ghost"
