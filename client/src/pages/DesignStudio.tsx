@@ -151,7 +151,7 @@ export default function DesignStudio() {
                 componentType={componentType}
                 parameters={parameters}
               />
-              <ViewControls />
+              <ViewControls viewerRef={aircraft3DViewerRef} />
             </div>
             
             <div className="w-80 flex-shrink-0">

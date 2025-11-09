@@ -7,7 +7,8 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plane, CircleDot, Zap, Navigation, Save, Loader2 } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Plane, CircleDot, Zap, Navigation, Save, Loader2, Triangle, Maximize, Box } from "lucide-react";
 import type { AircraftDesign } from "@shared/schema";
 
 const components = {
@@ -15,37 +16,37 @@ const components = {
     title: "Wings",
     icon: Plane,
     items: [
-      { name: "Straight Wing", params: "Rectangular planform" },
-      { name: "Swept Wing", params: "35° sweep, tapered" },
-      { name: "Delta Wing", params: "Triangular, high speed" },
-      { name: "Variable Sweep", params: "Adjustable geometry" },
+      { name: "Straight Wing", params: "Rectangular planform", icon: Box },
+      { name: "Swept Wing", params: "35° sweep, tapered", icon: Plane },
+      { name: "Delta Wing", params: "Triangular, high speed", icon: Triangle },
+      { name: "Variable Sweep", params: "Adjustable geometry", icon: Maximize },
     ],
   },
   fuselage: {
     title: "Fuselage",
     icon: CircleDot,
     items: [
-      { name: "Narrow Body", params: "Single aisle" },
-      { name: "Wide Body", params: "Twin aisle" },
-      { name: "Blended Body", params: "Lifting body design" },
+      { name: "Narrow Body", params: "Single aisle", icon: CircleDot },
+      { name: "Wide Body", params: "Twin aisle", icon: CircleDot },
+      { name: "Blended Body", params: "Lifting body design", icon: CircleDot },
     ],
   },
   engines: {
     title: "Engines",
     icon: Zap,
     items: [
-      { name: "Turbofan", params: "High bypass ratio" },
-      { name: "Turbojet", params: "Military applications" },
-      { name: "Twin Engine", params: "Dual configuration" },
+      { name: "Turbofan", params: "High bypass ratio", icon: Zap },
+      { name: "Turbojet", params: "Military applications", icon: Zap },
+      { name: "Twin Engine", params: "Dual configuration", icon: Zap },
     ],
   },
   tail: {
     title: "Tail Sections",
     icon: Navigation,
     items: [
-      { name: "Conventional", params: "T-tail design" },
-      { name: "V-Tail", params: "Combined rudder/elevator" },
-      { name: "Cruciform", params: "Cross configuration" },
+      { name: "Conventional", params: "T-tail design", icon: Navigation },
+      { name: "V-Tail", params: "Combined rudder/elevator", icon: Navigation },
+      { name: "Cruciform", params: "Cross configuration", icon: Navigation },
     ],
   },
 };
@@ -127,22 +128,24 @@ export function ComponentLibrary({ onLoadDesign }: ComponentLibraryProps) {
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="space-y-1 pl-6">
+              <div className="grid grid-cols-2 gap-2 pl-6">
                 {section.items.map((item, i) => (
-                  <Button
+                  <Card
                     key={i}
-                    variant="ghost"
-                    className="w-full justify-start text-sm h-auto py-2"
+                    className="p-3 hover-elevate cursor-pointer"
                     onClick={() => console.log(`Selected: ${item.name}`)}
                     data-testid={`button-template-${key}-${i}`}
                   >
-                    <div className="text-left">
-                      <div className="font-medium">{item.name}</div>
-                      <div className="text-xs text-muted-foreground">
+                    <div className="flex flex-col items-center gap-2 text-center">
+                      <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center">
+                        <item.icon className="h-6 w-6 text-primary" />
+                      </div>
+                      <div className="text-xs font-medium leading-tight">{item.name}</div>
+                      <div className="text-xs text-muted-foreground leading-tight">
                         {item.params}
                       </div>
                     </div>
-                  </Button>
+                  </Card>
                 ))}
               </div>
             </AccordionContent>

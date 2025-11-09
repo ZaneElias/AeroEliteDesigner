@@ -4,10 +4,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ParameterCard } from "./ParameterCard";
 import { SpecificationCard } from "./SpecificationCard";
 import { Button } from "@/components/ui/button";
-import { Download, Save, Ruler, Weight, Layers } from "lucide-react";
+import { Download, Save, Ruler, Weight, Layers, Palette, FileDown, Settings } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { AircraftParameters } from "@shared/schema";
@@ -41,6 +43,9 @@ export function PropertiesPanel({
   const [designName, setDesignName] = useState("");
   const [designDescription, setDesignDescription] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [metalness, setMetalness] = useState(0.7);
+  const [roughness, setRoughness] = useState(0.3);
+  const [exportFormat, setExportFormat] = useState("glb");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -114,12 +119,18 @@ export function PropertiesPanel({
       </div>
 
       <Tabs defaultValue="parameters" className="flex-1 flex flex-col">
-        <TabsList className="mx-4 mt-2">
-          <TabsTrigger value="parameters" className="flex-1" data-testid="tab-parameters">
+        <TabsList className="mx-4 mt-2 grid grid-cols-3">
+          <TabsTrigger value="parameters" data-testid="tab-parameters">
+            <Settings className="h-3 w-3 mr-1" />
             Parameters
           </TabsTrigger>
-          <TabsTrigger value="specifications" className="flex-1" data-testid="tab-specifications">
-            Specs
+          <TabsTrigger value="materials" data-testid="tab-materials">
+            <Palette className="h-3 w-3 mr-1" />
+            Materials
+          </TabsTrigger>
+          <TabsTrigger value="export" data-testid="tab-export">
+            <FileDown className="h-3 w-3 mr-1" />
+            Export
           </TabsTrigger>
         </TabsList>
 
@@ -168,19 +179,119 @@ export function PropertiesPanel({
             )}
           </TabsContent>
 
-          <TabsContent value="specifications" className="p-4 space-y-3 m-0">
-            <SpecificationCard
-              icon={Ruler}
-              label="Component Type"
-              value={componentType}
-              testId="spec-type"
-            />
-            {lastPrompt && (
-              <div className="p-3 rounded-md bg-muted/30">
-                <div className="text-sm font-medium mb-2">Generation Prompt</div>
-                <div className="text-xs text-muted-foreground">{lastPrompt}</div>
+          <TabsContent value="materials" className="p-4 space-y-4 m-0">
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm">Metalness</Label>
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {metalness.toFixed(2)}
+                  </span>
+                </div>
+                <Slider
+                  value={[metalness]}
+                  onValueChange={(value) => setMetalness(value[0])}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  className="w-full"
+                  data-testid="slider-metalness"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Controls how metal-like the material appears
+                </p>
               </div>
-            )}
+              
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm">Roughness</Label>
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {roughness.toFixed(2)}
+                  </span>
+                </div>
+                <Slider
+                  value={[roughness]}
+                  onValueChange={(value) => setRoughness(value[0])}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  className="w-full"
+                  data-testid="slider-roughness"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Controls surface smoothness and reflectivity
+                </p>
+              </div>
+              
+              <div className="p-3 rounded-md bg-muted/30 space-y-2">
+                <div className="text-sm font-medium">Material Preview</div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="h-16 rounded-md bg-gradient-to-br from-slate-400 to-slate-600" />
+                  <div className="h-16 rounded-md bg-gradient-to-br from-blue-400 to-blue-600" />
+                  <div className="h-16 rounded-md bg-gradient-to-br from-orange-400 to-orange-600" />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Click to apply preset materials
+                </p>
+              </div>
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="export" className="p-4 space-y-4 m-0">
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label className="text-sm">Export Format</Label>
+                <Select value={exportFormat} onValueChange={setExportFormat}>
+                  <SelectTrigger data-testid="select-export-format">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="glb">GLB (Binary GLTF)</SelectItem>
+                    <SelectItem value="gltf">GLTF (Text)</SelectItem>
+                    <SelectItem value="obj">OBJ</SelectItem>
+                    <SelectItem value="stl">STL</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  GLB recommended for most applications
+                </p>
+              </div>
+              
+              <div className="p-3 rounded-md bg-muted/30 space-y-2">
+                <div className="text-sm font-medium">Export Settings</div>
+                <div className="space-y-1 text-xs text-muted-foreground">
+                  <div className="flex justify-between">
+                    <span>Include Materials</span>
+                    <span className="text-foreground">✓ Yes</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Include Textures</span>
+                    <span className="text-foreground">✓ Yes</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Optimize Size</span>
+                    <span className="text-foreground">✓ Yes</span>
+                  </div>
+                </div>
+              </div>
+              
+              <Button
+                variant="default"
+                className="w-full"
+                onClick={() => console.log(`Export as ${exportFormat}`)}
+                data-testid="button-export-model"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Download {exportFormat.toUpperCase()}
+              </Button>
+              
+              <div className="p-3 rounded-md bg-primary/10 border border-primary/20">
+                <div className="text-sm font-medium text-primary mb-1">Pro Tip</div>
+                <p className="text-xs text-muted-foreground">
+                  Use GLB format for web applications and game engines. Use STEP or STL for 3D printing and manufacturing.
+                </p>
+              </div>
+            </div>
           </TabsContent>
         </ScrollArea>
       </Tabs>

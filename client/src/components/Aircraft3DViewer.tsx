@@ -1,11 +1,13 @@
 import { Suspense, Component, ErrorInfo, ReactNode, useMemo, useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useThree, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, ExternalLink, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { AlertCircle, ExternalLink, Download, Eye, Grid3x3, Crosshair } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 function detectWebGLSupport(): boolean {
@@ -262,6 +264,9 @@ interface Aircraft3DViewerProps {
 
 export interface Aircraft3DViewerRef {
   exportModel: () => void;
+  setCameraPosition: (position: [number, number, number]) => void;
+  resetCamera: () => void;
+  toggleGrid: () => void;
 }
 
 function SceneRef({ onSceneReady }: { onSceneReady: (scene: THREE.Scene) => void }) {
@@ -274,7 +279,97 @@ function SceneRef({ onSceneReady }: { onSceneReady: (scene: THREE.Scene) => void
   return null;
 }
 
-function Scene({ componentType = "wing", parameters = {}, onSceneReady }: Aircraft3DViewerProps & { onSceneReady?: (scene: THREE.Scene) => void }) {
+function CameraTracker({ onCameraUpdate }: { onCameraUpdate: (position: THREE.Vector3, distance: number) => void }) {
+  const { camera } = useThree();
+  
+  useFrame(() => {
+    const distance = camera.position.length();
+    onCameraUpdate(camera.position, distance);
+  });
+  
+  return null;
+}
+
+function ViewportHUD({ gridEnabled, viewMode, cameraPosition, cameraDistance }: { 
+  gridEnabled: boolean; 
+  viewMode: string;
+  cameraPosition: THREE.Vector3 | null;
+  cameraDistance: number;
+}) {
+  return (
+    <Card className="absolute bottom-4 left-4 p-3 bg-card/80 backdrop-blur-sm border-border/50 space-y-2 min-w-[200px]" data-testid="viewport-hud">
+      <div className="flex items-center gap-2 text-xs">
+        <Eye className="h-3 w-3 text-muted-foreground" />
+        <span className="text-muted-foreground">View:</span>
+        <Badge variant="secondary" className="text-xs font-mono" data-testid="hud-view-mode">
+          {viewMode}
+        </Badge>
+      </div>
+      
+      <div className="flex items-center gap-2 text-xs">
+        <Grid3x3 className="h-3 w-3 text-muted-foreground" />
+        <span className="text-muted-foreground">Grid:</span>
+        <Badge 
+          variant={gridEnabled ? "default" : "secondary"} 
+          className="text-xs font-mono"
+          data-testid="hud-grid-status"
+        >
+          {gridEnabled ? "ON" : "OFF"}
+        </Badge>
+      </div>
+      
+      {cameraPosition && (
+        <div className="flex items-center gap-2 text-xs">
+          <Crosshair className="h-3 w-3 text-muted-foreground" />
+          <span className="text-muted-foreground">Dist:</span>
+          <span className="font-mono text-foreground" data-testid="hud-camera-distance">
+            {cameraDistance.toFixed(1)}m
+          </span>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function CameraController({ 
+  targetPosition, 
+  onAnimationComplete 
+}: { 
+  targetPosition: [number, number, number] | null;
+  onAnimationComplete: () => void;
+}) {
+  const { camera } = useThree();
+  
+  useFrame(() => {
+    if (targetPosition) {
+      const target = new THREE.Vector3(...targetPosition);
+      camera.position.lerp(target, 0.1);
+      
+      if (camera.position.distanceTo(target) < 0.1) {
+        camera.position.copy(target);
+        onAnimationComplete();
+      }
+    }
+  });
+  
+  return null;
+}
+
+function Scene({ 
+  componentType = "wing", 
+  parameters = {}, 
+  onSceneReady, 
+  onCameraUpdate,
+  targetCameraPosition,
+  onCameraAnimationComplete,
+  gridVisible = true
+}: Aircraft3DViewerProps & { 
+  onSceneReady?: (scene: THREE.Scene) => void;
+  onCameraUpdate?: (position: THREE.Vector3, distance: number) => void;
+  targetCameraPosition?: [number, number, number] | null;
+  onCameraAnimationComplete?: () => void;
+  gridVisible?: boolean;
+}) {
   const {
     sweep = 35,
     span = 35,
@@ -286,6 +381,13 @@ function Scene({ componentType = "wing", parameters = {}, onSceneReady }: Aircra
   return (
     <>
       {onSceneReady && <SceneRef onSceneReady={onSceneReady} />}
+      {onCameraUpdate && <CameraTracker onCameraUpdate={onCameraUpdate} />}
+      {targetCameraPosition && onCameraAnimationComplete && (
+        <CameraController 
+          targetPosition={targetCameraPosition}
+          onAnimationComplete={onCameraAnimationComplete}
+        />
+      )}
       
       <color attach="background" args={["#0a0f14"]} />
       
@@ -300,7 +402,7 @@ function Scene({ componentType = "wing", parameters = {}, onSceneReady }: Aircra
       <pointLight position={[-10, 10, -10]} intensity={0.5} />
       <hemisphereLight args={["#ffffff", "#3d5a80", 0.3]} />
       
-      <gridHelper args={[200, 40, "#3d5a80", "#2a3f5f"]} />
+      {gridVisible && <gridHelper args={[200, 40, "#3d5a80", "#2a3f5f"]} />}
       
       {componentType === "wing" && (
         <group>
@@ -375,8 +477,34 @@ export const Aircraft3DViewer = forwardRef<Aircraft3DViewerRef, Aircraft3DViewer
     const [webGLSupported, setWebGLSupported] = useState<boolean>(true);
     const [inIframe, setInIframe] = useState<boolean>(false);
     const [isExporting, setIsExporting] = useState<boolean>(false);
+    const [cameraPosition, setCameraPosition] = useState<THREE.Vector3 | null>(null);
+    const [cameraDistance, setCameraDistance] = useState<number>(0);
+    const [gridEnabled, setGridEnabled] = useState<boolean>(true);
+    const [viewMode] = useState<string>("Perspective");
+    const [targetCameraPosition, setTargetCameraPosition] = useState<[number, number, number] | null>(null);
     const sceneRef = useRef<THREE.Scene | null>(null);
     const { toast } = useToast();
+    
+    const handleCameraUpdate = (position: THREE.Vector3, distance: number) => {
+      setCameraPosition(position);
+      setCameraDistance(distance);
+    };
+    
+    const handleSetCameraPosition = (position: [number, number, number]) => {
+      setTargetCameraPosition(position);
+    };
+    
+    const handleResetCamera = () => {
+      setTargetCameraPosition([50, 30, 50]);
+    };
+    
+    const handleToggleGrid = () => {
+      setGridEnabled(prev => !prev);
+    };
+    
+    const handleCameraAnimationComplete = () => {
+      setTargetCameraPosition(null);
+    };
     
     useEffect(() => {
       setWebGLSupported(detectWebGLSupport());
@@ -451,6 +579,9 @@ export const Aircraft3DViewer = forwardRef<Aircraft3DViewerRef, Aircraft3DViewer
     
     useImperativeHandle(ref, () => ({
       exportModel,
+      setCameraPosition: handleSetCameraPosition,
+      resetCamera: handleResetCamera,
+      toggleGrid: handleToggleGrid,
     }));
     
     const openInNewTab = () => {
@@ -531,6 +662,13 @@ export const Aircraft3DViewer = forwardRef<Aircraft3DViewerRef, Aircraft3DViewer
           {isExporting ? "Exporting..." : "Download GLB"}
         </Button>
         
+        <ViewportHUD
+          gridEnabled={gridEnabled}
+          viewMode={viewMode}
+          cameraPosition={cameraPosition}
+          cameraDistance={cameraDistance}
+        />
+        
         <ErrorBoundary fallback={fallbackUI}>
           <Suspense
             fallback={
@@ -548,6 +686,10 @@ export const Aircraft3DViewer = forwardRef<Aircraft3DViewerRef, Aircraft3DViewer
                 componentType={componentType} 
                 parameters={parameters}
                 onSceneReady={handleSceneReady}
+                onCameraUpdate={handleCameraUpdate}
+                targetCameraPosition={targetCameraPosition}
+                onCameraAnimationComplete={handleCameraAnimationComplete}
+                gridVisible={gridEnabled}
               />
             </Canvas>
           </Suspense>
