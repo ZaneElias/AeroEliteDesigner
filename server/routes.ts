@@ -152,6 +152,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Aircraft templates endpoints - Public access for browsing
+  app.get("/api/templates", async (req, res) => {
+    try {
+      const templates = await storage.getAllAircraftTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch templates" 
+      });
+    }
+  });
+
+  app.get("/api/templates/:id", async (req, res) => {
+    try {
+      const { id } = designIdParamSchema.parse(req.params);
+      const template = await storage.getAircraftTemplate(id);
+      if (!template) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      res.json(template);
+    } catch (error) {
+      console.error("Error fetching template:", error);
+      if (error instanceof ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid template ID - must be a positive integer"
+        });
+      }
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch template" 
+      });
+    }
+  });
+
   // Meshy API endpoints for advanced 3D generation
   const meshyPreviewRequestSchema = z.object({
     prompt: z.string().min(1).max(600),

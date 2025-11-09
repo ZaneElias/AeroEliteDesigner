@@ -3,8 +3,10 @@ import {
   type InsertUser,
   type AircraftDesign,
   type InsertAircraftDesign,
+  type AircraftTemplate,
   users,
-  aircraftDesigns
+  aircraftDesigns,
+  aircraftTemplates
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -21,6 +23,10 @@ export interface IStorage {
   getAllAircraftDesigns(): Promise<AircraftDesign[]>;
   updateAircraftDesign(id: number, design: Partial<InsertAircraftDesign>): Promise<AircraftDesign | undefined>;
   deleteAircraftDesign(id: number): Promise<boolean>;
+  
+  // Aircraft template operations
+  getAllAircraftTemplates(): Promise<AircraftTemplate[]>;
+  getAircraftTemplate(id: number): Promise<AircraftTemplate | undefined>;
 }
 
 // Database storage implementation using PostgreSQL via Drizzle ORM
@@ -91,6 +97,22 @@ export class DatabaseStorage implements IStorage {
       .where(eq(aircraftDesigns.id, id))
       .returning();
     return result.length > 0;
+  }
+  
+  // Aircraft template methods
+  async getAllAircraftTemplates(): Promise<AircraftTemplate[]> {
+    return await db
+      .select()
+      .from(aircraftTemplates)
+      .orderBy(aircraftTemplates.category, aircraftTemplates.name);
+  }
+  
+  async getAircraftTemplate(id: number): Promise<AircraftTemplate | undefined> {
+    const [template] = await db
+      .select()
+      .from(aircraftTemplates)
+      .where(eq(aircraftTemplates.id, id));
+    return template || undefined;
   }
 }
 

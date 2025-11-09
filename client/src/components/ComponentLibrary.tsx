@@ -8,66 +8,65 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Plane, CircleDot, Zap, Navigation, Save, Loader2, Triangle, Maximize, Box } from "lucide-react";
-import type { AircraftDesign } from "@shared/schema";
-
-const components = {
-  wings: {
-    title: "Wings",
-    icon: Plane,
-    items: [
-      { name: "Straight Wing", params: "Rectangular planform", icon: Box },
-      { name: "Swept Wing", params: "35° sweep, tapered", icon: Plane },
-      { name: "Delta Wing", params: "Triangular, high speed", icon: Triangle },
-      { name: "Variable Sweep", params: "Adjustable geometry", icon: Maximize },
-    ],
-  },
-  fuselage: {
-    title: "Fuselage",
-    icon: CircleDot,
-    items: [
-      { name: "Narrow Body", params: "Single aisle", icon: CircleDot },
-      { name: "Wide Body", params: "Twin aisle", icon: CircleDot },
-      { name: "Blended Body", params: "Lifting body design", icon: CircleDot },
-    ],
-  },
-  engines: {
-    title: "Engines",
-    icon: Zap,
-    items: [
-      { name: "Turbofan", params: "High bypass ratio", icon: Zap },
-      { name: "Turbojet", params: "Military applications", icon: Zap },
-      { name: "Twin Engine", params: "Dual configuration", icon: Zap },
-    ],
-  },
-  tail: {
-    title: "Tail Sections",
-    icon: Navigation,
-    items: [
-      { name: "Conventional", params: "T-tail design", icon: Navigation },
-      { name: "V-Tail", params: "Combined rudder/elevator", icon: Navigation },
-      { name: "Cruciform", params: "Cross configuration", icon: Navigation },
-    ],
-  },
-};
+import { Plane, CircleDot, Save, Loader2, Rocket, Building } from "lucide-react";
+import type { AircraftDesign, AircraftTemplate } from "@shared/schema";
 
 interface ComponentLibraryProps {
   onLoadDesign?: (design: AircraftDesign) => void;
 }
 
 export function ComponentLibrary({ onLoadDesign }: ComponentLibraryProps) {
-  const { data: savedDesigns, isLoading } = useQuery<AircraftDesign[]>({
+  const { data: savedDesigns, isLoading: loadingDesigns } = useQuery<AircraftDesign[]>({
     queryKey: ["/api/designs"],
+  });
+  
+  const { data: templates, isLoading: loadingTemplates } = useQuery<AircraftTemplate[]>({
+    queryKey: ["/api/templates"],
   });
 
   const designCount = Array.isArray(savedDesigns) ? savedDesigns.length : 0;
+  const templateCount = Array.isArray(templates) ? templates.length : 0;
+  
+  // Group templates by category
+  const groupedTemplates = templates?.reduce((acc, template) => {
+    if (!acc[template.category]) {
+      acc[template.category] = [];
+    }
+    acc[template.category].push(template);
+    return acc;
+  }, {} as Record<string, AircraftTemplate[]>) || {};
+  
+  const handleLoadTemplate = (template: AircraftTemplate) => {
+    // Convert template to AircraftDesign format for the viewer
+    const designFromTemplate: AircraftDesign = {
+      id: template.id,
+      userId: null,
+      name: template.name,
+      description: template.description,
+      componentType: template.componentType,
+      parameters: template.parameters,
+      prompt: `Template: ${template.name}`,
+      createdAt: template.createdAt,
+      updatedAt: template.createdAt,
+    };
+    onLoadDesign?.(designFromTemplate);
+  };
+  
+  const getCategoryIcon = (category: string) => {
+    switch (category.toLowerCase()) {
+      case 'military': return Rocket;
+      case 'commercial': return Building;
+      case 'components': return CircleDot;
+      default: return Plane;
+    }
+  };
 
   return (
     <div className="p-4 space-y-2">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-medium text-sm">Component Library</h3>
         <Badge variant="secondary" className="text-xs">
-          16 Templates
+          {templateCount} Templates
         </Badge>
       </div>
 
@@ -87,7 +86,7 @@ export function ComponentLibrary({ onLoadDesign }: ComponentLibraryProps) {
           </AccordionTrigger>
           <AccordionContent>
             <div className="space-y-1 pl-6">
-              {isLoading ? (
+              {loadingDesigns ? (
                 <div className="flex items-center justify-center py-4 text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   Loading...
@@ -118,39 +117,50 @@ export function ComponentLibrary({ onLoadDesign }: ComponentLibraryProps) {
           </AccordionContent>
         </AccordionItem>
 
-        {/* Template Categories */}
-        {Object.entries(components).map(([key, section]) => (
-          <AccordionItem key={key} value={key}>
-            <AccordionTrigger className="text-sm py-2">
-              <div className="flex items-center gap-2">
-                <section.icon className="h-4 w-4" />
-                {section.title}
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className="grid grid-cols-2 gap-2 pl-6">
-                {section.items.map((item, i) => (
-                  <Card
-                    key={i}
-                    className="p-3 hover-elevate cursor-pointer"
-                    onClick={() => console.log(`Selected: ${item.name}`)}
-                    data-testid={`button-template-${key}-${i}`}
-                  >
-                    <div className="flex flex-col items-center gap-2 text-center">
-                      <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center">
-                        <item.icon className="h-6 w-6 text-primary" />
-                      </div>
-                      <div className="text-xs font-medium leading-tight">{item.name}</div>
-                      <div className="text-xs text-muted-foreground leading-tight">
-                        {item.params}
-                      </div>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
+        {/* Aircraft Templates from Database */}
+        {loadingTemplates ? (
+          <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin mr-2" />
+            Loading templates...
+          </div>
+        ) : (
+          Object.entries(groupedTemplates).map(([category, categoryTemplates]) => {
+            const CategoryIcon = getCategoryIcon(category);
+            return (
+              <AccordionItem key={category} value={category}>
+                <AccordionTrigger className="text-sm py-2">
+                  <div className="flex items-center gap-2">
+                    <CategoryIcon className="h-4 w-4" />
+                    {category}
+                    <Badge variant="secondary" className="ml-auto text-xs">
+                      {categoryTemplates.length}
+                    </Badge>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-1 pl-6">
+                    {categoryTemplates.map((template) => (
+                      <Button
+                        key={template.id}
+                        variant="ghost"
+                        className="w-full justify-start text-sm h-auto py-2"
+                        onClick={() => handleLoadTemplate(template)}
+                        data-testid={`button-template-${template.id}`}
+                      >
+                        <div className="text-left">
+                          <div className="font-medium">{template.name}</div>
+                          <div className="text-xs text-muted-foreground line-clamp-2">
+                            {template.description}
+                          </div>
+                        </div>
+                      </Button>
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            );
+          })
+        )}
       </Accordion>
     </div>
   );
