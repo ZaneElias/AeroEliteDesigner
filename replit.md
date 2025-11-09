@@ -5,13 +5,54 @@
 Aero Elite is an AI-powered 3D aircraft design platform that enables users to generate detailed aircraft component models from natural language descriptions. The application combines aerospace engineering principles with modern AI capabilities to transform text prompts (e.g., "Generate a left wing with 35° sweep, 35m span, carbon composite skeleton") into parametric 3D models.
 
 **Core Capabilities:**
-- Natural language to 3D aircraft component generation
-- Real-time parametric model visualization using Three.js
-- AI-powered parameter extraction using Google's Gemini
-- Professional CAD-inspired interface following Fluent Design System principles
-- Support for multiple aircraft components: wings, fuselage, engines, tail sections, and complete assemblies
+- Natural language to 3D aircraft component generation with procedural geometry
+- Real-time parametric model visualization using Three.js with NACA airfoil profiles
+- AI-powered parameter extraction using Google's Gemini 2.5 Flash
+- Professional CAD-inspired interface with viewport HUD, camera presets, and tabbed properties
+- GLB/GLTF export for use in Blender, Unity, and other 3D software
+- Support for multiple aircraft components: swept wings with taper, fuselages with nose/tail cones, engine nacelles, vertical/horizontal stabilizers, and complete assemblies
 
 **Target Users:** Aerospace engineers, students, and design enthusiasts who need rapid prototyping and visualization of aircraft designs without extensive CAD expertise.
+
+## Recent Changes (November 2025)
+
+### Major Rebuild - Parametric Geometry and CAD UI
+Completely rebuilt the 3D viewer and UI to transform Aero Elite into a professional aerospace CAD tool:
+
+**3D Parametric Geometry Engine:**
+- ✅ Procedural wing generation using NACA 4-digit airfoil profiles with proper sweep angles, span, chord, and taper
+- ✅ Procedural fuselage with elliptical nose cone (15%), cylindrical body (60%), and smooth tail cone (25%)
+- ✅ Engine nacelles with intake, main body, and exhaust
+- ✅ Vertical and horizontal stabilizers (tail sections)
+- ✅ WebGL detection with iframe fallback (opens in new tab for Replit preview)
+- ✅ All parameters (sweep, span, chord, length, diameter) accurately applied to geometry
+
+**3D Model Export:**
+- ✅ GLTFExporter integration for binary .glb downloads
+- ✅ Export from viewer overlay button or top navbar
+- ✅ Descriptive filenames based on component type and parameters
+- ✅ Files compatible with Blender, Unity, and other 3D software
+
+**CAD-Style UI Enhancements:**
+- ✅ Viewport HUD showing view mode, grid status, and camera distance (bottom-left overlay)
+- ✅ Camera view presets: Top, Front, Right, Isometric with smooth animations
+- ✅ Enhanced component library with card-based thumbnails and icons
+- ✅ Tabbed properties panel (Parameters / Materials / Export)
+- ✅ Material controls for metalness and roughness
+- ✅ Professional aerospace design theme throughout
+
+**Authentication & OAuth:**
+- ✅ Google OAuth fully implemented with Passport.js
+- ✅ Iframe detection for Replit preview (opens OAuth in new window)
+- ✅ Session management with secure cookies
+- ✅ Protected design endpoints with user ownership checks
+
+**Meshy API Integration:**
+- ✅ Made optional with clear paid plan messaging (~$16/month)
+- ✅ AlertDialog warns users before first use
+- ✅ localStorage tracks user's paid plan opt-in
+- ✅ Enhanced error handling for 402 errors with upgrade guidance
+- ✅ Parametric generation emphasized as the primary FREE feature
 
 ## User Preferences
 
