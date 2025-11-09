@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel } from "@/components/ui/sidebar";
 import { TopNavBar } from "@/components/TopNavBar";
-import { Aircraft3DViewer } from "@/components/Aircraft3DViewer";
+import { Aircraft3DViewer, Aircraft3DViewerRef } from "@/components/Aircraft3DViewer";
 import { PropertiesPanel } from "@/components/PropertiesPanel";
 import { NaturalLanguageInput } from "@/components/NaturalLanguageInput";
 import { ComponentLibrary } from "@/components/ComponentLibrary";
@@ -22,6 +22,7 @@ export default function DesignStudio() {
   });
   const [lastPrompt, setLastPrompt] = useState<string>("");
   const { toast } = useToast();
+  const aircraft3DViewerRef = useRef<Aircraft3DViewerRef>(null);
 
   const handleParametersExtracted = (extractedParams: AircraftParameters, explanation: string, prompt: string) => {
     console.log("Extracted parameters:", extractedParams);
@@ -89,6 +90,12 @@ export default function DesignStudio() {
     }
   };
 
+  const handleExport = () => {
+    if (aircraft3DViewerRef.current) {
+      aircraft3DViewerRef.current.exportModel();
+    }
+  };
+
   const sidebarStyle = {
     "--sidebar-width": "20rem",
     "--sidebar-width-icon": "4rem",
@@ -123,11 +130,12 @@ export default function DesignStudio() {
         </Sidebar>
 
         <div className="flex flex-col flex-1">
-          <TopNavBar />
+          <TopNavBar onExport={handleExport} />
           
           <main className="flex-1 flex overflow-hidden">
             <div className="flex-1 relative">
               <Aircraft3DViewer
+                ref={aircraft3DViewerRef}
                 componentType={componentType}
                 parameters={parameters}
               />

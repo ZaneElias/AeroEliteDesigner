@@ -1,10 +1,12 @@
-import { Suspense, Component, ErrorInfo, ReactNode, useMemo, useState, useEffect } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Suspense, Component, ErrorInfo, ReactNode, useMemo, useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
+import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, ExternalLink } from "lucide-react";
+import { AlertCircle, ExternalLink, Download } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 function detectWebGLSupport(): boolean {
   try {
@@ -258,7 +260,21 @@ interface Aircraft3DViewerProps {
   };
 }
 
-function Scene({ componentType = "wing", parameters = {} }: Aircraft3DViewerProps) {
+export interface Aircraft3DViewerRef {
+  exportModel: () => void;
+}
+
+function SceneRef({ onSceneReady }: { onSceneReady: (scene: THREE.Scene) => void }) {
+  const { scene } = useThree();
+  
+  useEffect(() => {
+    onSceneReady(scene);
+  }, [scene, onSceneReady]);
+  
+  return null;
+}
+
+function Scene({ componentType = "wing", parameters = {}, onSceneReady }: Aircraft3DViewerProps & { onSceneReady?: (scene: THREE.Scene) => void }) {
   const {
     sweep = 35,
     span = 35,
@@ -269,6 +285,8 @@ function Scene({ componentType = "wing", parameters = {} }: Aircraft3DViewerProp
   
   return (
     <>
+      {onSceneReady && <SceneRef onSceneReady={onSceneReady} />}
+      
       <color attach="background" args={["#0a0f14"]} />
       
       <ambientLight intensity={0.5} />
@@ -352,98 +370,214 @@ class ErrorBoundary extends Component<
   }
 }
 
-export function Aircraft3DViewer({ componentType = "wing", parameters = {} }: Aircraft3DViewerProps) {
-  const [webGLSupported, setWebGLSupported] = useState<boolean>(true);
-  const [inIframe, setInIframe] = useState<boolean>(false);
-  
-  useEffect(() => {
-    setWebGLSupported(detectWebGLSupport());
-    setInIframe(isInIframe());
-  }, []);
-  
-  const openInNewTab = () => {
-    window.open(window.location.href, '_blank');
-  };
-  
-  if (!webGLSupported) {
-    return (
+export const Aircraft3DViewer = forwardRef<Aircraft3DViewerRef, Aircraft3DViewerProps>(
+  ({ componentType = "wing", parameters = {} }, ref) => {
+    const [webGLSupported, setWebGLSupported] = useState<boolean>(true);
+    const [inIframe, setInIframe] = useState<boolean>(false);
+    const [isExporting, setIsExporting] = useState<boolean>(false);
+    const sceneRef = useRef<THREE.Scene | null>(null);
+    const { toast } = useToast();
+    
+    useEffect(() => {
+      setWebGLSupported(detectWebGLSupport());
+      setInIframe(isInIframe());
+    }, []);
+    
+    const handleSceneReady = (scene: THREE.Scene) => {
+      sceneRef.current = scene;
+    };
+    
+    const exportModel = async () => {
+      if (!sceneRef.current) {
+        toast({
+          title: "Export Failed",
+          description: "3D scene is not ready yet. Please wait for the model to load.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      setIsExporting(true);
+      toast({
+        title: "Exporting Model",
+        description: "Preparing your 3D model for download...",
+      });
+      
+      try {
+        const exporter = new GLTFExporter();
+        
+        const result = await new Promise<ArrayBuffer>((resolve, reject) => {
+          exporter.parse(
+            sceneRef.current!,
+            (gltf) => {
+              resolve(gltf as ArrayBuffer);
+            },
+            (error) => {
+              reject(error);
+            },
+            { binary: true }
+          );
+        });
+        
+        const blob = new Blob([result], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        
+        const filename = generateFilename(componentType, parameters);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        URL.revokeObjectURL(url);
+        
+        toast({
+          title: "Export Complete",
+          description: `Model saved as ${filename}`,
+        });
+      } catch (error) {
+        console.error("Export error:", error);
+        toast({
+          title: "Export Failed",
+          description: "Failed to export the 3D model. Please try again.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsExporting(false);
+      }
+    };
+    
+    useImperativeHandle(ref, () => ({
+      exportModel,
+    }));
+    
+    const openInNewTab = () => {
+      window.open(window.location.href, '_blank');
+    };
+    
+    if (!webGLSupported) {
+      return (
+        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-8">
+          <Alert className="max-w-md">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>WebGL Not Supported</AlertTitle>
+            <AlertDescription className="space-y-4">
+              <p>
+                Your browser or environment doesn't support WebGL, which is required for the 3D viewer.
+              </p>
+              {inIframe && (
+                <Button 
+                  onClick={openInNewTab} 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-open-new-tab"
+                >
+                  <ExternalLink className="w-4 h-4 mr-2" />
+                  Open in New Tab
+                </Button>
+              )}
+            </AlertDescription>
+          </Alert>
+        </div>
+      );
+    }
+    
+    const fallbackUI = (
       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-8">
         <Alert className="max-w-md">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>WebGL Not Supported</AlertTitle>
+          <AlertTitle>3D Viewer Error</AlertTitle>
           <AlertDescription className="space-y-4">
             <p>
-              Your browser or environment doesn't support WebGL, which is required for the 3D viewer.
+              The 3D viewer encountered an error and could not initialize properly.
             </p>
             {inIframe && (
-              <Button 
-                onClick={openInNewTab} 
-                variant="outline" 
-                className="w-full"
-                data-testid="button-open-new-tab"
-              >
-                <ExternalLink className="w-4 h-4 mr-2" />
-                Open in New Tab
-              </Button>
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Try opening this page in a new tab for better WebGL performance.
+                </p>
+                <Button 
+                  onClick={openInNewTab} 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-open-new-tab"
+                >
+                  <ExternalLink className="w-4 h-4 mr-2" />
+                  Open in New Tab
+                </Button>
+              </>
             )}
+            <p className="text-sm text-muted-foreground">
+              You can still use the AI parameter extraction feature.
+            </p>
           </AlertDescription>
         </Alert>
       </div>
     );
-  }
-  
-  const fallbackUI = (
-    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-8">
-      <Alert className="max-w-md">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>3D Viewer Error</AlertTitle>
-        <AlertDescription className="space-y-4">
-          <p>
-            The 3D viewer encountered an error and could not initialize properly.
-          </p>
-          {inIframe && (
-            <>
-              <p className="text-sm text-muted-foreground">
-                Try opening this page in a new tab for better WebGL performance.
-              </p>
-              <Button 
-                onClick={openInNewTab} 
-                variant="outline" 
-                className="w-full"
-                data-testid="button-open-new-tab"
-              >
-                <ExternalLink className="w-4 h-4 mr-2" />
-                Open in New Tab
-              </Button>
-            </>
-          )}
-          <p className="text-sm text-muted-foreground">
-            You can still use the AI parameter extraction feature.
-          </p>
-        </AlertDescription>
-      </Alert>
-    </div>
-  );
 
-  return (
-    <div className="w-full h-full bg-gradient-to-br from-background to-muted/20">
-      <ErrorBoundary fallback={fallbackUI}>
-        <Suspense
-          fallback={
-            <div className="w-full h-full flex items-center justify-center">
-              <div className="text-muted-foreground">Loading 3D model...</div>
-            </div>
-          }
+    return (
+      <div className="w-full h-full bg-gradient-to-br from-background to-muted/20 relative">
+        <Button
+          onClick={exportModel}
+          disabled={isExporting}
+          variant="default"
+          size="sm"
+          className="absolute top-20 right-4 z-10"
+          data-testid="button-download-model"
         >
-          <Canvas
-            camera={{ position: [50, 30, 50], fov: 50 }}
-            shadows
-            gl={{ antialias: true }}
+          <Download className="h-4 w-4 mr-2" />
+          {isExporting ? "Exporting..." : "Download GLB"}
+        </Button>
+        
+        <ErrorBoundary fallback={fallbackUI}>
+          <Suspense
+            fallback={
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="text-muted-foreground">Loading 3D model...</div>
+              </div>
+            }
           >
-            <Scene componentType={componentType} parameters={parameters} />
-          </Canvas>
-        </Suspense>
-      </ErrorBoundary>
-    </div>
-  );
+            <Canvas
+              camera={{ position: [50, 30, 50], fov: 50 }}
+              shadows
+              gl={{ antialias: true }}
+            >
+              <Scene 
+                componentType={componentType} 
+                parameters={parameters}
+                onSceneReady={handleSceneReady}
+              />
+            </Canvas>
+          </Suspense>
+        </ErrorBoundary>
+      </div>
+    );
+  }
+);
+
+Aircraft3DViewer.displayName = "Aircraft3DViewer";
+
+function generateFilename(
+  componentType: "wing" | "fuselage" | "complete",
+  parameters: Aircraft3DViewerProps["parameters"]
+): string {
+  const {
+    sweep = 35,
+    span = 35,
+    chord = 8,
+    length = 40,
+    diameter = 4,
+  } = parameters || {};
+  
+  const timestamp = new Date().toISOString().split('T')[0];
+  
+  if (componentType === "wing") {
+    return `aircraft-wing-sweep${sweep}deg-span${span}m-${timestamp}.glb`;
+  } else if (componentType === "fuselage") {
+    return `aircraft-fuselage-length${length}m-dia${diameter}m-${timestamp}.glb`;
+  } else {
+    return `aircraft-complete-${timestamp}.glb`;
+  }
 }

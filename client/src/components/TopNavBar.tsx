@@ -1,4 +1,4 @@
-import { Plane, Save, FolderOpen, Plus, User, LogOut } from "lucide-react";
+import { Plane, Save, FolderOpen, Plus, User, LogOut, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-export function TopNavBar() {
+interface TopNavBarProps {
+  onExport?: () => void;
+}
+
+export function TopNavBar({ onExport }: TopNavBarProps = {}) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: authData } = useQuery<{ user: any }>({
@@ -84,6 +88,16 @@ export function TopNavBar() {
           >
             <Save className="h-4 w-4 mr-2" />
             Save
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="button-export"
+            onClick={onExport}
+            disabled={!onExport}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export
           </Button>
         </div>
       </div>
