@@ -14,7 +14,7 @@ const examplePrompts = [
 ];
 
 interface NaturalLanguageInputProps {
-  onParametersExtracted?: (parameters: AircraftParameters, explanation: string) => void;
+  onParametersExtracted?: (parameters: AircraftParameters, explanation: string, prompt: string) => void;
 }
 
 export function NaturalLanguageInput({ onParametersExtracted }: NaturalLanguageInputProps) {
@@ -32,7 +32,7 @@ export function NaturalLanguageInput({ onParametersExtracted }: NaturalLanguageI
       const data = await response.json();
       
       if (response.ok) {
-        onParametersExtracted?.(data.parameters, data.explanation);
+        onParametersExtracted?.(data.parameters, data.explanation, prompt);
         toast({
           title: "Parameters Extracted",
           description: "AI successfully analyzed your description",

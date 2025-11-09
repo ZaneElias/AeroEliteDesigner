@@ -19,11 +19,14 @@ export default function DesignStudio() {
     length: 40,
     diameter: 4,
   });
+  const [lastPrompt, setLastPrompt] = useState<string>("");
   const { toast } = useToast();
 
-  const handleParametersExtracted = (extractedParams: AircraftParameters, explanation: string) => {
+  const handleParametersExtracted = (extractedParams: AircraftParameters, explanation: string, prompt: string) => {
     console.log("Extracted parameters:", extractedParams);
     console.log("Explanation:", explanation);
+    
+    setLastPrompt(prompt);
     
     // Update component type
     if (extractedParams.componentType) {
@@ -45,6 +48,46 @@ export default function DesignStudio() {
     });
   };
 
+  const handleLoadDesign = (design: any) => {
+    console.log("Loading design:", design);
+    
+    try {
+      // Extract parameters from saved design
+      const savedParams = design.parameters || {};
+      
+      // Update component type
+      if (design.componentType) {
+        setComponentType(design.componentType as "wing" | "fuselage" | "complete");
+      }
+      
+      // Update parameters from saved design
+      setParameters({
+        sweep: savedParams.sweep || parameters.sweep,
+        span: savedParams.span || parameters.span,
+        chord: savedParams.chord || parameters.chord,
+        length: savedParams.length || parameters.length,
+        diameter: savedParams.diameter || parameters.diameter,
+      });
+      
+      // Update last prompt if available
+      if (design.prompt) {
+        setLastPrompt(design.prompt);
+      }
+      
+      toast({
+        title: "Design Loaded",
+        description: `Loaded ${design.name}`,
+      });
+    } catch (error) {
+      console.error("Error loading design:", error);
+      toast({
+        title: "Load Failed",
+        description: "Failed to load saved design",
+        variant: "destructive",
+      });
+    }
+  };
+
   const sidebarStyle = {
     "--sidebar-width": "20rem",
     "--sidebar-width-icon": "4rem",
@@ -64,7 +107,7 @@ export default function DesignStudio() {
             
             <SidebarGroup>
               <ScrollArea className="flex-1">
-                <ComponentLibrary />
+                <ComponentLibrary onLoadDesign={handleLoadDesign} />
               </ScrollArea>
             </SidebarGroup>
           </SidebarContent>
@@ -83,7 +126,11 @@ export default function DesignStudio() {
             </div>
             
             <div className="w-80 flex-shrink-0">
-              <PropertiesPanel />
+              <PropertiesPanel 
+                componentType={componentType}
+                parameters={parameters}
+                lastPrompt={lastPrompt}
+              />
             </div>
           </main>
         </div>

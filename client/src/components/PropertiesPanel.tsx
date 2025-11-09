@@ -1,40 +1,116 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ParameterCard } from "./ParameterCard";
 import { SpecificationCard } from "./SpecificationCard";
 import { Button } from "@/components/ui/button";
-import { Download, RotateCcw, Ruler, Weight, Layers } from "lucide-react";
+import { Download, Save, Ruler, Weight, Layers } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { AircraftParameters } from "@shared/schema";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
-export function PropertiesPanel() {
-  const [sweep, setSweep] = useState(35);
-  const [span, setSpan] = useState(35);
-  const [chord, setChord] = useState(8);
-  const [material, setMaterial] = useState("carbon");
+interface PropertiesPanelProps {
+  componentType?: "wing" | "fuselage" | "complete";
+  parameters?: {
+    sweep?: number;
+    span?: number;
+    chord?: number;
+    length?: number;
+    diameter?: number;
+  };
+  lastPrompt?: string;
+}
 
-  const handleApply = () => {
-    console.log("Applying parameters:", { sweep, span, chord, material });
+export function PropertiesPanel({ 
+  componentType = "wing",
+  parameters = {},
+  lastPrompt = ""
+}: PropertiesPanelProps) {
+  const [designName, setDesignName] = useState("");
+  const [designDescription, setDesignDescription] = useState("");
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const saveDesignMutation = useMutation({
+    mutationFn: async (data: { name: string; description: string }) => {
+      const response = await apiRequest("POST", "/api/designs", {
+        userId: null,
+        name: data.name,
+        description: data.description,
+        componentType,
+        parameters: {
+          componentType,
+          ...parameters,
+        },
+        prompt: lastPrompt,
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to save design");
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/designs"] });
+      toast({
+        title: "Design Saved",
+        description: "Your aircraft design has been saved successfully",
+      });
+      setSaveDialogOpen(false);
+      setDesignName("");
+      setDesignDescription("");
+    },
+    onError: (error) => {
+      toast({
+        title: "Save Failed",
+        description: error instanceof Error ? error.message : "Failed to save design",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveDesign = () => {
+    if (!designName.trim()) {
+      toast({
+        title: "Name Required",
+        description: "Please enter a name for your design",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    saveDesignMutation.mutate({
+      name: designName,
+      description: designDescription,
+    });
   };
 
-  const handleReset = () => {
-    setSweep(35);
-    setSpan(35);
-    setChord(8);
-    setMaterial("carbon");
-  };
+  const componentTitle = {
+    wing: "Wing Component",
+    fuselage: "Fuselage Component",
+    complete: "Complete Aircraft",
+  }[componentType];
 
   return (
     <div className="h-full flex flex-col bg-card border-l">
       <div className="p-4 border-b">
         <h2 className="font-semibold">Properties</h2>
-        <p className="text-sm text-muted-foreground">Left Wing Component</p>
+        <p className="text-sm text-muted-foreground">{componentTitle}</p>
       </div>
 
       <Tabs defaultValue="parameters" className="flex-1 flex flex-col">
@@ -49,107 +125,135 @@ export function PropertiesPanel() {
 
         <ScrollArea className="flex-1">
           <TabsContent value="parameters" className="p-4 space-y-4 m-0">
-            <div className="space-y-1">
-              <h3 className="text-sm font-medium mb-3">Geometry</h3>
-              <ParameterCard
-                label="Sweep Angle"
-                value={sweep}
-                unit="°"
-                min={0}
-                max={60}
-                step={5}
-                onChange={setSweep}
-                testId="param-sweep"
-              />
-              <ParameterCard
-                label="Wingspan"
-                value={span}
-                unit="m"
-                min={10}
-                max={80}
-                step={5}
-                onChange={setSpan}
-                testId="param-span"
-              />
-              <ParameterCard
-                label="Chord Length"
-                value={chord}
-                unit="m"
-                min={2}
-                max={20}
-                step={1}
-                onChange={setChord}
-                testId="param-chord"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium">Material</h3>
-              <Select value={material} onValueChange={setMaterial}>
-                <SelectTrigger data-testid="select-material">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="carbon">Carbon Composite</SelectItem>
-                  <SelectItem value="aluminum">Aluminum Alloy</SelectItem>
-                  <SelectItem value="titanium">Titanium</SelectItem>
-                  <SelectItem value="steel">Steel</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {(componentType === "wing" || componentType === "complete") && (
+              <div className="space-y-1">
+                <h3 className="text-sm font-medium mb-3">Wing Geometry</h3>
+                {parameters.sweep !== undefined && (
+                  <div className="p-3 rounded-md bg-muted/30 space-y-1">
+                    <div className="text-sm font-medium">Sweep Angle</div>
+                    <div className="text-2xl font-bold">{parameters.sweep}°</div>
+                  </div>
+                )}
+                {parameters.span !== undefined && (
+                  <div className="p-3 rounded-md bg-muted/30 space-y-1">
+                    <div className="text-sm font-medium">Wingspan</div>
+                    <div className="text-2xl font-bold">{parameters.span}m</div>
+                  </div>
+                )}
+                {parameters.chord !== undefined && (
+                  <div className="p-3 rounded-md bg-muted/30 space-y-1">
+                    <div className="text-sm font-medium">Chord Length</div>
+                    <div className="text-2xl font-bold">{parameters.chord}m</div>
+                  </div>
+                )}
+              </div>
+            )}
+            
+            {(componentType === "fuselage" || componentType === "complete") && (
+              <div className="space-y-1">
+                <h3 className="text-sm font-medium mb-3">Fuselage Geometry</h3>
+                {parameters.length !== undefined && (
+                  <div className="p-3 rounded-md bg-muted/30 space-y-1">
+                    <div className="text-sm font-medium">Length</div>
+                    <div className="text-2xl font-bold">{parameters.length}m</div>
+                  </div>
+                )}
+                {parameters.diameter !== undefined && (
+                  <div className="p-3 rounded-md bg-muted/30 space-y-1">
+                    <div className="text-sm font-medium">Diameter</div>
+                    <div className="text-2xl font-bold">{parameters.diameter}m</div>
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="specifications" className="p-4 space-y-3 m-0">
             <SpecificationCard
               icon={Ruler}
-              label="Total Surface Area"
-              value={280}
-              unit="m²"
-              testId="spec-area"
+              label="Component Type"
+              value={componentType}
+              testId="spec-type"
             />
-            <SpecificationCard
-              icon={Weight}
-              label="Estimated Weight"
-              value={1250}
-              unit="kg"
-              testId="spec-weight"
-            />
-            <SpecificationCard
-              icon={Layers}
-              label="Vertices"
-              value="2,840"
-              testId="spec-vertices"
-            />
+            {lastPrompt && (
+              <div className="p-3 rounded-md bg-muted/30">
+                <div className="text-sm font-medium mb-2">Generation Prompt</div>
+                <div className="text-xs text-muted-foreground">{lastPrompt}</div>
+              </div>
+            )}
           </TabsContent>
         </ScrollArea>
       </Tabs>
 
       <div className="p-4 border-t space-y-2">
+        <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
+          <DialogTrigger asChild>
+            <Button
+              className="w-full"
+              variant="default"
+              data-testid="button-save"
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save Design
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Save Aircraft Design</DialogTitle>
+              <DialogDescription>
+                Save your aircraft design to load it later
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Design Name *</Label>
+                <Input
+                  id="name"
+                  placeholder="e.g., Fighter Jet Wing V1"
+                  value={designName}
+                  onChange={(e) => setDesignName(e.target.value)}
+                  data-testid="input-design-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description (optional)</Label>
+                <Input
+                  id="description"
+                  placeholder="Additional details about this design"
+                  value={designDescription}
+                  onChange={(e) => setDesignDescription(e.target.value)}
+                  data-testid="input-design-description"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setSaveDialogOpen(false)}
+                data-testid="button-cancel-save"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveDesign}
+                disabled={saveDesignMutation.isPending}
+                data-testid="button-confirm-save"
+              >
+                {saveDesignMutation.isPending ? "Saving..." : "Save"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        
         <Button
+          variant="outline"
           className="w-full"
-          onClick={handleApply}
-          data-testid="button-apply"
+          onClick={() => console.log("Export clicked")}
+          data-testid="button-export"
         >
-          Apply Changes
+          <Download className="h-4 w-4 mr-2" />
+          Export Model
         </Button>
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="outline"
-            onClick={handleReset}
-            data-testid="button-reset"
-          >
-            <RotateCcw className="h-4 w-4 mr-2" />
-            Reset
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => console.log("Export clicked")}
-            data-testid="button-export"
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
-        </div>
       </div>
     </div>
   );
