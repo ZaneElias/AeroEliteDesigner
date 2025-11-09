@@ -16,6 +16,29 @@ Aero Elite is an AI-powered 3D aircraft design platform that enables users to ge
 
 ## Recent Changes (November 2025)
 
+### Latest Update - Backend Enhancement & Pre-built Aircraft Library (Nov 9, 2025)
+Fixed critical bugs and added intelligent AI features with pre-built aircraft templates:
+
+**Critical Bug Fixes:**
+- ✅ Fixed 3D viewer runtime error (replaced gridHelper with Grid component from drei)
+- ✅ Removed invalid shadow props from Three.js lighting
+- ✅ 3D viewer now renders correctly with proper grid and lighting
+
+**AI Intelligence Enhancements:**
+- ✅ Enhanced Gemini AI with aerospace domain knowledge (F-16, 737, 747, A380, F-22 specs)
+- ✅ Intelligent parameter inference based on aircraft type (fighter → 35-45° sweep, commercial → 25-35° sweep)
+- ✅ AI now suggests realistic defaults when values not specified
+- ✅ Improved error handling for Meshy API (401/402/404 errors with clear messages)
+
+**Pre-built Aircraft Template Library:**
+- ✅ Added 10 professional aircraft templates ready to use
+- ✅ Military: F-16 Fighting Falcon, F-22 Raptor, MiG-29 Fulcrum
+- ✅ Commercial: Boeing 737-800, Boeing 747-400, Airbus A380
+- ✅ General Aviation: Cessna 172 Skyhawk
+- ✅ Components: Generic fighter wing, commercial wing, narrow-body fuselage
+- ✅ Templates grouped by category (Military/Commercial/Components)
+- ✅ One-click loading of any template into the 3D viewer
+
 ### Major Rebuild - Parametric Geometry and CAD UI
 Completely rebuilt the 3D viewer and UI to transform Aero Elite into a professional aerospace CAD tool:
 
