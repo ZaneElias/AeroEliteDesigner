@@ -1,11 +1,9 @@
-import { useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, Grid, Box, Cone } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 
 // Simple parametric wing component
 function WingModel({ sweep = 35, span = 35, chord = 8 }: { sweep?: number; span?: number; chord?: number }) {
-  const meshRef = useRef<THREE.Mesh>(null);
   
   return (
     <group>
@@ -64,28 +62,17 @@ export function Aircraft3DViewer({ componentType = "wing", parameters = {} }: Ai
         <color attach="background" args={["#0a0f14"]} />
         
         {/* Lighting */}
-        <ambientLight intensity={0.4} />
+        <ambientLight intensity={0.5} />
         <directionalLight
           position={[10, 20, 10]}
           intensity={1}
           castShadow
-          shadow-mapSize={[2048, 2048]}
         />
         <pointLight position={[-10, 10, -10]} intensity={0.5} />
+        <hemisphereLight args={["#ffffff", "#3d5a80", 0.3]} />
         
-        {/* Grid floor */}
-        <Grid
-          args={[200, 200]}
-          cellSize={5}
-          cellThickness={0.5}
-          cellColor="#3d5a80"
-          sectionSize={25}
-          sectionThickness={1}
-          sectionColor="#5080b0"
-          fadeDistance={150}
-          fadeStrength={1}
-          followCamera={false}
-        />
+        {/* Simple grid helper */}
+        <gridHelper args={[200, 40, "#3d5a80", "#2a3f5f"]} />
         
         {/* Aircraft components */}
         {componentType === "wing" && (

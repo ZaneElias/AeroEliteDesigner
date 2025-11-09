@@ -7,6 +7,8 @@ import { NaturalLanguageInput } from "@/components/NaturalLanguageInput";
 import { ComponentLibrary } from "@/components/ComponentLibrary";
 import { ViewControls } from "@/components/ViewControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import type { AircraftParameters } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DesignStudio() {
   const [componentType, setComponentType] = useState<"wing" | "fuselage" | "complete">("wing");
@@ -17,10 +19,30 @@ export default function DesignStudio() {
     length: 40,
     diameter: 4,
   });
+  const { toast } = useToast();
 
-  const handleGenerate = (prompt: string) => {
-    console.log("Generating from prompt:", prompt);
-    // TODO: Implement AI generation
+  const handleParametersExtracted = (extractedParams: AircraftParameters, explanation: string) => {
+    console.log("Extracted parameters:", extractedParams);
+    console.log("Explanation:", explanation);
+    
+    // Update component type
+    if (extractedParams.componentType) {
+      setComponentType(extractedParams.componentType as "wing" | "fuselage" | "complete");
+    }
+    
+    // Update parameters
+    setParameters({
+      sweep: extractedParams.sweep || parameters.sweep,
+      span: extractedParams.span || parameters.span,
+      chord: extractedParams.chord || parameters.chord,
+      length: extractedParams.length || parameters.length,
+      diameter: extractedParams.diameter || parameters.diameter,
+    });
+    
+    toast({
+      title: "Model Updated",
+      description: explanation,
+    });
   };
 
   const sidebarStyle = {
@@ -36,7 +58,7 @@ export default function DesignStudio() {
             <SidebarGroup>
               <SidebarGroupLabel>AI Generator</SidebarGroupLabel>
               <SidebarGroupContent className="px-4 py-2">
-                <NaturalLanguageInput onGenerate={handleGenerate} />
+                <NaturalLanguageInput onParametersExtracted={handleParametersExtracted} />
               </SidebarGroupContent>
             </SidebarGroup>
             

@@ -3,6 +3,9 @@ import { Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import type { AircraftParameters } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
 
 const examplePrompts = [
   "Left wing with 35° sweep, 35m span, carbon composite",
@@ -11,24 +14,42 @@ const examplePrompts = [
 ];
 
 interface NaturalLanguageInputProps {
-  onGenerate?: (prompt: string) => void;
+  onParametersExtracted?: (parameters: AircraftParameters, explanation: string) => void;
 }
 
-export function NaturalLanguageInput({ onGenerate }: NaturalLanguageInputProps) {
+export function NaturalLanguageInput({ onParametersExtracted }: NaturalLanguageInputProps) {
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const { toast } = useToast();
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
     
     setIsGenerating(true);
-    console.log("Generating from prompt:", prompt);
-    onGenerate?.(prompt);
     
-    // Simulate AI processing
-    setTimeout(() => {
+    try {
+      const response = await apiRequest("POST", "/api/extract-parameters", { prompt });
+      const data = await response.json();
+      
+      if (response.ok) {
+        onParametersExtracted?.(data.parameters, data.explanation);
+        toast({
+          title: "Parameters Extracted",
+          description: "AI successfully analyzed your description",
+        });
+      } else {
+        throw new Error(data.error || "Failed to extract parameters");
+      }
+    } catch (error) {
+      console.error("Error extracting parameters:", error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to process your description",
+        variant: "destructive",
+      });
+    } finally {
       setIsGenerating(false);
-    }, 2000);
+    }
   };
 
   const handleExampleClick = (example: string) => {
