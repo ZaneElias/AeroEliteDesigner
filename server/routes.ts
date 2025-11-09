@@ -9,6 +9,7 @@ import {
 } from "@shared/schema";
 import { extractAircraftParameters } from "./ai/gemini";
 import { ZodError } from "zod";
+import { requireAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // AI parameter extraction endpoint
@@ -33,11 +34,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Aircraft design CRUD endpoints
-  app.post("/api/designs", async (req, res) => {
+  // Aircraft design CRUD endpoints - Protected with authentication
+  app.post("/api/designs", requireAuth, async (req: any, res) => {
     try {
       const design = insertAircraftDesignSchema.parse(req.body);
-      const created = await storage.createAircraftDesign(design);
+      // Override userId with authenticated user's ID for security
+      const created = await storage.createAircraftDesign({
+        ...design,
+        userId: req.user.id,
+      });
       res.status(201).json(created);
     } catch (error) {
       console.error("Error creating design:", error);
@@ -53,33 +58,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/designs", async (req, res) => {
+  app.get("/api/designs", requireAuth, async (req: any, res) => {
     try {
-      const { userId } = userIdQuerySchema.parse(req.query);
-      const designs = userId 
-        ? await storage.getAircraftDesignsByUser(userId)
-        : await storage.getAllAircraftDesigns();
+      // Always fetch designs for the authenticated user only
+      const designs = await storage.getAircraftDesignsByUser(req.user.id);
       res.json(designs);
     } catch (error) {
       console.error("Error fetching designs:", error);
-      if (error instanceof ZodError) {
-        return res.status(400).json({ 
-          error: "Invalid query parameters",
-          details: error.errors
-        });
-      }
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Failed to fetch designs" 
       });
     }
   });
 
-  app.get("/api/designs/:id", async (req, res) => {
+  app.get("/api/designs/:id", requireAuth, async (req: any, res) => {
     try {
       const { id } = designIdParamSchema.parse(req.params);
       const design = await storage.getAircraftDesign(id);
       if (!design) {
         return res.status(404).json({ error: "Design not found" });
+      }
+      // Verify user owns this design for security
+      if (design.userId !== req.user.id) {
+        return res.status(403).json({ error: "Forbidden - you don't own this design" });
       }
       res.json(design);
     } catch (error) {
@@ -95,14 +96,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/designs/:id", async (req, res) => {
+  app.patch("/api/designs/:id", requireAuth, async (req: any, res) => {
     try {
       const { id } = designIdParamSchema.parse(req.params);
-      const updates = insertAircraftDesignSchema.partial().parse(req.body);
-      const updated = await storage.updateAircraftDesign(id, updates);
-      if (!updated) {
+      const design = await storage.getAircraftDesign(id);
+      if (!design) {
         return res.status(404).json({ error: "Design not found" });
       }
+      // Verify user owns this design for security
+      if (design.userId !== req.user.id) {
+        return res.status(403).json({ error: "Forbidden - you don't own this design" });
+      }
+      const updates = insertAircraftDesignSchema.partial().parse(req.body);
+      const updated = await storage.updateAircraftDesign(id, updates);
       res.json(updated);
     } catch (error) {
       console.error("Error updating design:", error);
@@ -118,13 +124,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/designs/:id", async (req, res) => {
+  app.delete("/api/designs/:id", requireAuth, async (req: any, res) => {
     try {
       const { id } = designIdParamSchema.parse(req.params);
-      const deleted = await storage.deleteAircraftDesign(id);
-      if (!deleted) {
+      const design = await storage.getAircraftDesign(id);
+      if (!design) {
         return res.status(404).json({ error: "Design not found" });
       }
+      // Verify user owns this design for security
+      if (design.userId !== req.user.id) {
+        return res.status(403).json({ error: "Forbidden - you don't own this design" });
+      }
+      await storage.deleteAircraftDesign(id);
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting design:", error);
