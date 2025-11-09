@@ -1,0 +1,63 @@
+Build a Software AI AGENT "Aero Elite" which would be a AI-Assisted 3D Aircraft Design. 
+Step 1: Define the Project Scope:
+-  The main goal of the AI 3D agent: it should take natural language prompts describing aircraft components and output Natural Language to 3D Part Generator. Avoid generating simple geometrical shapes only.
+it must have:
+Natural Language to 3D Part Generator
+=System where a user types: “example: Generate a left wing with a 35° sweep, 35m span, carbon composite skeleton” and receives a 3D model.
+AI 3D model generators (like Shap-E, Luma AI, or Meshy) create 3D meshes from text or images using neural networks trained on massive 3D datasets for aircrafts only .
+train the agent heavily with 3d models of aircraft, remve any un-necessary code, keep it simple to use very precise and accurate!!
+
+Use publicly available datasets suitable for aircraft design learning.
+Emphasize the importance of extracting key design parameters like wingspan, chord, airfoil profile, fuselage length and diameter, and assembly positions plus many other aircraft parts.
+
+make it in a way such that AI can learn from public CAD datasets to improve its understanding of realistic aircraft designs.
+Describe a workflow where the user can input prompts, AI generates parameters, AI like meshy produce 3D models, and outputs are exported and downloaded in users device.
+ 3D models, parametric templates, workflow integration, and optional learning modules.
+Reinforce that the system should be fully runnable with free tools, publicly available data, and should keep the user in control for final verification.
+So, for training from the dataset, what we can do is initially train the AI using the initial dataset and upload models/dataset to train model and learn from user data internally.
+{for dataset: AircraftVerse (27,714 aircraft):
+Direct download: https://zenodo.org/records/6525446
+AIRFOIL DATASET - G2Aero (19,164 airfoils):
+Direct download: https://data.openei.org/submissions/6198
+VALIDATED GEOMETRY - NASA CRM:
+Direct download: https://commonresearchmodel.larc.nasa.gov/geometry/original-cad-files/
+Start with AircraftVerse - it's the largest, most ML-ready dataset with 27,714 labeled aircraft designs in parametric format}
+
+1. Initial AI Training:
+Seed Dataset: Start by teaching the AI using an initial curated dataset (AircraftVerse, NASA 3D, GrabCAD).
+Parameter Extraction: Extract key parameters (wingspan, chord, airfoil, fuselage dimensions, assembly rules).
+Template Linking: Connect parameters to your parametric 3d model (wings, fuselage, empennage, control surfaces, landing gear).
+Store Knowledge: Upload all processed models and extracted parameters to a database or knowledge graph that AI can reference.
+
+2. On-Demand Model Generation:
+
+3. Feedback & Cloud Integration:
+
+4. AI Learning & Comparison:
+Continuous Learning: AI continuously:
+References the public 3d models cloud dataset.
+Learns patterns, parameter correlations, and assembly rules.
+Compares new user prompts against multiple similar designs to generate highly accurate parametric models.
+Safety & Feasibility Checks: AI can include lightweight physics checks (lift, weight, stress) before outputting the model.
+
+
+
+Important Notes:
+- Generate a good UI with Login with gogle, email verification, password saving, dark and light mode swithch button, clickable buttons.)
+- teach the software to prompt-to-3D model.
+- Cloud Integration.
+
+5. Evaluation Criteria
+
+1. Ability to Generate or Assemble 3D Parts 
+- Does the system meaningfully help create or assemble aircraft components? 
+2. Use of AI and Google Infrastructure 
+- Is the system built using Vertex AI, Gemini, or GCP-based tooling? 
+3. Accuracy and Practicality 
+- Do parts fit together? Are engineering constraints considered? 
+4. Safety, Traceability or Collaboration Features 
+- Does it help avoid errors, track design decisions or support certification workflows? 
+5. Demonstration Quality 
+- Clear prototype showing input (text/sketch/voice) to 3D output or assembly. 
+Remember I have Github Student developer pack
+
