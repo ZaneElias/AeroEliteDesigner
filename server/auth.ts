@@ -19,13 +19,28 @@ const GOOGLE_CLIENT_ID: string = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET: string = process.env.GOOGLE_CLIENT_SECRET;
 const SESSION_SECRET: string = process.env.SESSION_SECRET;
 
+// Construct the full callback URL for OAuth
+function getCallbackURL(): string {
+  // In Replit, use REPLIT_DEV_DOMAIN for development
+  if (process.env.REPLIT_DEV_DOMAIN) {
+    return `https://${process.env.REPLIT_DEV_DOMAIN}/auth/google/callback`;
+  }
+  
+  // Fallback to localhost for local development
+  const port = process.env.PORT || 5000;
+  return `http://localhost:${port}/auth/google/callback`;
+}
+
+const CALLBACK_URL = getCallbackURL();
+console.log(`[OAuth] Using callback URL: ${CALLBACK_URL}`);
+
 // Configure Google OAuth Strategy
 passport.use(
   new GoogleStrategy(
     {
       clientID: GOOGLE_CLIENT_ID,
       clientSecret: GOOGLE_CLIENT_SECRET,
-      callbackURL: "/auth/google/callback",
+      callbackURL: CALLBACK_URL,
     },
     async (_accessToken, _refreshToken, profile, done) => {
       try {
@@ -112,19 +127,33 @@ export function setupAuth(app: Express) {
   app.use(passport.session());
 
   // Google OAuth routes
-  app.get(
-    "/auth/google",
-    passport.authenticate("google", { scope: ["profile", "email"] })
-  );
+  app.get("/auth/google", (req, res, next) => {
+    console.log("[OAuth] Initiating Google authentication");
+    passport.authenticate("google", { scope: ["profile", "email"] })(req, res, next);
+  });
 
   app.get(
     "/auth/google/callback",
-    passport.authenticate("google", { failureRedirect: "/login" }),
+    (req, res, next) => {
+      console.log("[OAuth] Received callback from Google");
+      passport.authenticate("google", {
+        failureRedirect: "/login",
+        failureMessage: true,
+      })(req, res, next);
+    },
     (req, res) => {
-      // Successful authentication, redirect to home
+      console.log("[OAuth] Authentication successful, user:", req.user);
       res.redirect("/");
     }
   );
+
+  // Error handler for OAuth failures
+  app.get("/login", (req, res) => {
+    const session = req.session as any;
+    const errorMessage = session?.messages?.[0] || "Authentication failed";
+    console.error("[OAuth] Authentication failed:", errorMessage);
+    res.redirect(`/?error=${encodeURIComponent(errorMessage)}`);
+  });
 
   // Logout route
   app.post("/auth/logout", (req, res) => {
