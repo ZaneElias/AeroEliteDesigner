@@ -39,6 +39,27 @@ export const insertAircraftDesignSchema = createInsertSchema(aircraftDesigns).om
 export type InsertAircraftDesign = z.infer<typeof insertAircraftDesignSchema>;
 export type AircraftDesign = typeof aircraftDesigns.$inferSelect;
 
+// Aircraft templates table - pre-built example aircraft for users to load
+export const aircraftTemplates = pgTable("aircraft_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").notNull(),
+  componentType: text("component_type").notNull(),
+  parameters: jsonb("parameters").notNull(),
+  thumbnailUrl: text("thumbnail_url"),
+  isPublic: real("is_public").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertAircraftTemplateSchema = createInsertSchema(aircraftTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertAircraftTemplate = z.infer<typeof insertAircraftTemplateSchema>;
+export type AircraftTemplate = typeof aircraftTemplates.$inferSelect;
+
 // Aircraft design parameters schema - constrained to supported viewer types
 export const aircraftParametersSchema = z.object({
   componentType: z.enum(["wing", "fuselage", "complete"]),
