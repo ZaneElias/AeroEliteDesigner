@@ -5,6 +5,7 @@ import { Aircraft3DViewer } from "@/components/Aircraft3DViewer";
 import { PropertiesPanel } from "@/components/PropertiesPanel";
 import { NaturalLanguageInput } from "@/components/NaturalLanguageInput";
 import { ComponentLibrary } from "@/components/ComponentLibrary";
+import { MeshyGenerator } from "@/components/MeshyGenerator";
 import { ViewControls } from "@/components/ViewControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { AircraftParameters, AircraftDesign } from "@shared/schema";
@@ -100,8 +101,16 @@ export default function DesignStudio() {
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel>AI Generator</SidebarGroupLabel>
-              <SidebarGroupContent className="px-4 py-2">
+              <SidebarGroupContent className="px-4 py-2 space-y-2">
                 <NaturalLanguageInput onParametersExtracted={handleParametersExtracted} />
+                <MeshyGenerator 
+                  onMeshGenerated={(taskId, modelUrl) => {
+                    toast({
+                      title: "Meshy Model Ready",
+                      description: `Task ID: ${taskId}`,
+                    });
+                  }}
+                />
               </SidebarGroupContent>
             </SidebarGroup>
             

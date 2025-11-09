@@ -8,8 +8,10 @@ import {
   userIdQuerySchema
 } from "@shared/schema";
 import { extractAircraftParameters } from "./ai/gemini";
+import { createMeshyPreviewTask, getMeshyTaskStatus, createMeshyRefineTask } from "./ai/meshy";
 import { ZodError } from "zod";
 import { requireAuth } from "./auth";
+import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // AI parameter extraction endpoint
@@ -146,6 +148,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Failed to delete design" 
+      });
+    }
+  });
+
+  // Meshy API endpoints for advanced 3D generation
+  const meshyPreviewRequestSchema = z.object({
+    prompt: z.string().min(1).max(600),
+    negativePrompt: z.string().optional(),
+    artStyle: z.enum(["realistic", "cartoon", "low-poly", "sculpture", "pbr"]).optional(),
+    shouldRemesh: z.boolean().optional(),
+    enablePbr: z.boolean().optional(),
+  });
+
+  app.post("/api/meshy/preview", requireAuth, async (req, res) => {
+    try {
+      const request = meshyPreviewRequestSchema.parse(req.body);
+      const result = await createMeshyPreviewTask(request);
+      res.json(result);
+    } catch (error) {
+      console.error("Error creating Meshy preview task:", error);
+      if (error instanceof ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: error.errors
+        });
+      }
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to create preview task" 
+      });
+    }
+  });
+
+  app.get("/api/meshy/task/:taskId", requireAuth, async (req, res) => {
+    try {
+      const { taskId } = req.params;
+      if (!taskId) {
+        return res.status(400).json({ error: "Task ID is required" });
+      }
+      const status = await getMeshyTaskStatus(taskId);
+      res.json(status);
+    } catch (error) {
+      console.error("Error fetching Meshy task status:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch task status" 
+      });
+    }
+  });
+
+  app.post("/api/meshy/refine", requireAuth, async (req, res) => {
+    try {
+      const { previewTaskId } = z.object({ previewTaskId: z.string() }).parse(req.body);
+      const result = await createMeshyRefineTask(previewTaskId);
+      res.json(result);
+    } catch (error) {
+      console.error("Error creating Meshy refine task:", error);
+      if (error instanceof ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: error.errors
+        });
+      }
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to create refine task" 
       });
     }
   });
