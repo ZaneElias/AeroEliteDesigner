@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, real, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, real, timestamp, jsonb, serial } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -16,6 +16,28 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Aircraft designs table for saving user-created aircraft models
+export const aircraftDesigns = pgTable("aircraft_designs", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
+  name: text("name").notNull(),
+  description: text("description"),
+  componentType: text("component_type").notNull(),
+  parameters: jsonb("parameters").notNull(),
+  prompt: text("prompt"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertAircraftDesignSchema = createInsertSchema(aircraftDesigns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertAircraftDesign = z.infer<typeof insertAircraftDesignSchema>;
+export type AircraftDesign = typeof aircraftDesigns.$inferSelect;
 
 // Aircraft design parameters schema - constrained to supported viewer types
 export const aircraftParametersSchema = z.object({
@@ -47,3 +69,12 @@ export interface ExtractParametersResponse {
   parameters: AircraftParameters;
   explanation: string;
 }
+
+// Validation schemas for API endpoints
+export const designIdParamSchema = z.object({
+  id: z.string().regex(/^\d+$/, "ID must be a positive integer").transform(Number),
+});
+
+export const userIdQuerySchema = z.object({
+  userId: z.string().optional(),
+});
