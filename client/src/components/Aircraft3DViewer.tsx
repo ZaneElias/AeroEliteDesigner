@@ -1,6 +1,6 @@
 import { Suspense, Component, ErrorInfo, ReactNode, useMemo, useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, Grid } from "@react-three/drei";
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -396,13 +396,11 @@ function Scene({
         position={[10, 20, 10]}
         intensity={1}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
       />
       <pointLight position={[-10, 10, -10]} intensity={0.5} />
       <hemisphereLight args={["#ffffff", "#3d5a80", 0.3]} />
       
-      {gridVisible && <gridHelper args={[200, 40, "#3d5a80", "#2a3f5f"]} />}
+      {gridVisible && <Grid args={[200, 200]} cellSize={5} cellThickness={0.5} cellColor="#3d5a80" sectionSize={20} sectionThickness={1} sectionColor="#4a6fa5" fadeDistance={400} fadeStrength={1} infiniteGrid={false} />}
       
       {componentType === "wing" && (
         <group>
