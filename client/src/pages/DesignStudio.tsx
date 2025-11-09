@@ -8,6 +8,7 @@ import { ComponentLibrary } from "@/components/ComponentLibrary";
 import { MeshyGenerator } from "@/components/MeshyGenerator";
 import { ViewControls } from "@/components/ViewControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import type { AircraftParameters, AircraftDesign } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
@@ -107,9 +108,20 @@ export default function DesignStudio() {
         <Sidebar>
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>AI Generator</SidebarGroupLabel>
+              <SidebarGroupLabel>Parametric Generator (Free)</SidebarGroupLabel>
               <SidebarGroupContent className="px-4 py-2 space-y-2">
                 <NaturalLanguageInput onParametersExtracted={handleParametersExtracted} />
+              </SidebarGroupContent>
+            </SidebarGroup>
+            
+            <Separator className="my-2" />
+            
+            <SidebarGroup>
+              <SidebarGroupLabel>AI Photorealistic (Optional)</SidebarGroupLabel>
+              <SidebarGroupContent className="px-4 py-2 space-y-2">
+                <p className="text-xs text-muted-foreground mb-2">
+                  Meshy AI generates photorealistic 3D models but requires a paid subscription (~$16/month).
+                </p>
                 <MeshyGenerator 
                   onMeshGenerated={(taskId, modelUrl) => {
                     toast({

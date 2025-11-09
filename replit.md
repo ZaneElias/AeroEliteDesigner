@@ -108,10 +108,19 @@ Preferred communication style: Simple, everyday language.
 ### External Dependencies
 
 **AI Services:**
-- **Google Gemini API:** Natural language understanding and parameter extraction
-- **API Key:** Required via GEMINI_API_KEY environment variable
-- **Rate Limits:** Handled through SDK; no explicit retry logic implemented
-- **Alternative Consideration:** System designed to support multiple AI providers (commented references to Shap-E, Luma AI, Meshy for future 3D mesh generation)
+- **Google Gemini API (Required):** Natural language understanding and parameter extraction for the FREE parametric generator
+  - **API Key:** Required via GEMINI_API_KEY environment variable
+  - **Rate Limits:** Handled through SDK; no explicit retry logic implemented
+  - **Purpose:** Powers the primary free parametric 3D aircraft component generation
+  
+- **Meshy AI (Optional - Paid Service):** Photorealistic 3D model generation
+  - **Cost:** Requires paid subscription (~$16/month at meshy.ai/settings/subscription)
+  - **Status:** Optional third-party integration for advanced photorealistic renders
+  - **API Key:** MESHY_API_KEY environment variable (only if user has paid plan)
+  - **Error Handling:** 402 errors show user-friendly messages with upgrade links
+  - **User Flow:** Confirmation dialog warns users about paid subscription before first use
+  - **Storage:** User's paid plan preference stored in localStorage ("meshyPaidPlanEnabled")
+  - **Note:** The free parametric generator is the primary feature; Meshy is purely optional
 
 **Database Service:**
 - **Neon Serverless PostgreSQL:** Cloud-hosted Postgres with serverless architecture
