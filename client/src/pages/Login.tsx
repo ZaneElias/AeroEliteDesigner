@@ -1,10 +1,26 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plane } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
+  const { toast } = useToast();
+
   const handleGoogleLogin = () => {
-    window.location.href = "/auth/google";
+    // Detect if we're running in an iframe (like Replit preview)
+    const inIframe = window.self !== window.top;
+    
+    if (inIframe) {
+      // Google blocks OAuth in iframes, so open in a new window
+      window.open("/auth/google", "_blank", "noopener,noreferrer");
+      toast({
+        title: "Complete Sign-In in New Window",
+        description: "Please complete the Google sign-in process in the new browser tab that just opened.",
+      });
+    } else {
+      // Normal redirect for standalone browser context
+      window.location.href = "/auth/google";
+    }
   };
 
   return (
